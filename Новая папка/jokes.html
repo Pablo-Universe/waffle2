@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Лабораторна робота №7 — Випадковий жарт (AJAX)</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <main class="container">
+        <section class="card">
+            <p class="badge">ЛАБОРАТОРНА РОБОТА №7 • ЗАВДАННЯ 2</p>
+            <h1>Генератор випадкових жартів (AJAX)</h1>
+            <p class="subtitle">Дані завантажуються асинхронно з файлу <code>jokes.txt</code> за допомогою об’єкта <code>XMLHttpRequest</code> без перезавантаження сторінки.</p>
+
+            <div id="joke-box" class="joke-box">
+                Натисніть кнопку нижче, щоб підвантажити випадковий жарт із сервера...
+            </div>
+
+            <div class="actions-row">
+                <button type="button" id="load-joke-btn" class="btn-primary">Отримати випадковий жарт</button>
+                <a href="index.php" class="btn-secondary">До анкети (Завдання 3)</a>
+                <a href="bonus.html" class="btn-secondary">Бонусна таблиця</a>
+            </div>
+        </section>
+    </main>
+
+    <script>
+        function loadRandomJoke() {
+            const xhttp = new XMLHttpRequest();
+            xhttp.onreadystatechange = function () {
+                if (this.readyState === 4 && this.status === 200) {
+                    const lines = this.responseText
+                        .split(/\r?\n/)
+                        .map(line => line.trim())
+                        .filter(line => line.length > 0);
+
+                    if (lines.length > 0) {
+                        const randomIndex = Math.floor(Math.random() * lines.length);
+                        document.getElementById("joke-box").textContent = lines[randomIndex];
+                    } else {
+                        document.getElementById("joke-box").textContent = "Файл jokes.txt порожній.";
+                    }
+                } else if (this.readyState === 4) {
+                    document.getElementById("joke-box").textContent = "Помилка завантаження файлу jokes.txt (код " + this.status + ").";
+                }
+            };
+            xhttp.open("GET", "jokes.txt?t=" + new Date().getTime(), true);
+            xhttp.send();
+        }
+
+        document.getElementById("load-joke-btn").addEventListener("click", loadRandomJoke);
+        window.addEventListener("DOMContentLoaded", loadRandomJoke);
+    </script>
+</body>
+</html>

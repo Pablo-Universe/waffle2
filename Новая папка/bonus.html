@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Лабораторна робота №7 — Бонусне завдання (jQuery)</title>
+    <link rel="stylesheet" href="style.css">
+    <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
+</head>
+<body>
+    <main class="container container-wide">
+        <section class="card">
+            <p class="badge">ЛАБОРАТОРНА РОБОТА №7 • БОНУСНЕ ЗАВДАННЯ (JQUERY)</p>
+            <h1>Динамічна таблиця даних із API ВНТУ</h1>
+            <p class="subtitle">Завантаження JSON-даних з <code>http://lab.vntu.org/api-server/lab7.php</code> за допомогою бібліотеки <b>jQuery</b> із сортуванням за іменем та фракцією.</p>
+
+            <div class="actions-row">
+                <button type="button" id="refresh-btn" class="btn-primary">Оновити дані (Button)</button>
+                <button type="button" id="sort-name-btn" class="btn-secondary">Сортувати за іменем (name)</button>
+                <button type="button" id="sort-aff-btn" class="btn-secondary">Сортувати за фракцією (affiliation)</button>
+                <a href="index.php" class="btn-secondary">До анкети</a>
+            </div>
+
+            <div id="status-line" class="status-line">Готово до завантаження даних...</div>
+
+            <div class="table-wrapper">
+                <table id="api-table">
+                    <thead>
+                        <tr>
+                            <th>№</th>
+                            <th data-sort="name" class="sortable">Ім’я (name) ↕</th>
+                            <th data-sort="affiliation" class="sortable">Фракція (affiliation) ↕</th>
+                            <th>Додаткові поля</th>
+                        </tr>
+                    </thead>
+                    <tbody id="table-body">
+                        <tr><td colspan="4" class="empty-cell">Натисніть «Оновити дані»...</td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </section>
+    </main>
+
+    <script>
+        $(document).ready(function () {
+            const API_URL = "http://lab.vntu.org/api-server/lab7.php";
+            let records = [];
+            let sortDirection = { name: 1, affiliation: 1 };
+
+            function renderTable(data) {
+                const $tbody = $("#table-body");
+                $tbody.empty();
+
+                if (!Array.isArray(data) || data.length === 0) {
+                    $tbody.append('<tr><td colspan="4" class="empty-cell">Дані відсутні або порожня відповідь сервера.</td></tr>');
+                    return;
+                }
+
+                $.each(data, function (index, item) {
+                    const name = item.name ?? "—";
+                    const affiliation = item.affiliation ?? "—";
+                    const extraKeys = Object.keys(item).filter(k => k !== "name" && k !== "affiliation");
+                    const extraText = extraKeys.length
+                        ? extraKeys.map(k => k + ": " + item[k]).join("; ")
+                        : "—";
+
+                    const $row = $("<tr>");
+                    $row.append($("<td>").text(index + 1));
+                    $row.append($("<td>").text(name));
+                    $row.append($("<td>").text(affiliation));
+                    $row.append($("<td>").text(extraText));
+                    $tbody.append($row);
+                });
+            }
+
+            function fetchData() {
+                $("#status-line").text("Завантаження даних із сервера...");
+                $.ajax({
+                    url: API_URL,
+                    method: "GET",
+                    dataType: "json",
+                    cache: false,
+                    success: function (response) {
+                        records = Array.isArray(response) ? response : (response.data || []);
+                        renderTable(records);
+                        $("#status-line").text("Завантажено записів: " + records.length + " (" + new Date().toLocaleTimeString() + ")");
+                    },
+                    error: function (xhr, status) {
+                        $("#status-line").text("Помилка завантаження (" + status + "). Перевірте, чи відкрито сторінку по HTTP (не HTTPS), оскільки API працює по HTTP.");
+                    }
+                });
+            }
+
+            function sortByField(field) {
+                if (!records.length) return;
+                const dir = sortDirection[field];
+                records.sort(function (a, b) {
+                    const valA = String(a[field] ?? "").toLowerCase();
+                    const valB = String(b[field] ?? "").toLowerCase();
+                    return valA.localeCompare(valB, "uk") * dir;
+                });
+                sortDirection[field] = -dir;
+                renderTable(records);
+                $("#status-line").text("Відсортовано за полем «" + field + "» (" + (dir === 1 ? "А → Я" : "Я → А") + ")");
+            }
+
+            $("#refresh-btn").on("click", fetchData);
+            $("#sort-name-btn").on("click", function () { sortByField("name"); });
+            $("#sort-aff-btn").on("click", function () { sortByField("affiliation"); });
+            $("th.sortable").on("click", function () {
+                sortByField($(this).data("sort"));
+            });
+
+            fetchData();
+        });
+    </script>
+</body>
+</html>
